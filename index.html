@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pareeksa — Stack Cost Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--brand:#1D4ED8;--ink:#16181D;--bg:#F7F8FA;--surface:#fff;--muted:#6B7280;--hairline:#E6E8EC;
+--ok:#16A34A;--warn:#D97706;--sans:"Geist",system-ui,sans-serif;--mono:"Geist Mono",ui-monospace,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--sans);background:var(--bg);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1240px;margin:0 auto;padding:28px 24px 80px}
+header.top{display:flex;align-items:center;gap:13px;padding:6px 0 22px;border-bottom:1px solid var(--hairline);margin-bottom:26px}
+.nib{width:26px;color:var(--ink)}
+.wordmark{font-weight:600;letter-spacing:-.02em;font-size:1.15rem}
+.top .sep{color:var(--hairline)}
+.top .ctx{color:var(--muted);font-size:.95rem}
+.top .right{margin-left:auto;display:flex;gap:10px;align-items:center}
+h1{font-size:1.7rem;font-weight:600;letter-spacing:-.02em;margin-bottom:6px}
+.lead{color:var(--muted);max-width:880px;font-size:.98rem}
+.lead b{color:var(--ink)}
+.kicker{font-family:var(--mono);font-size:.68rem;letter-spacing:.13em;text-transform:uppercase;color:var(--brand);font-weight:500;margin:0 0 10px}
+.grid{display:grid;grid-template-columns:380px 1fr;gap:22px;margin-top:26px;align-items:start}
+@media(max-width:980px){.grid{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--hairline);border-radius:10px;padding:20px}
+.presets{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+.preset{flex:1;min-width:100px;border:1px solid var(--hairline);background:var(--surface);border-radius:8px;
+padding:10px 8px;cursor:pointer;font-family:var(--sans);font-size:.83rem;font-weight:600;color:var(--ink);text-align:center}
+.preset small{display:block;font-weight:400;color:var(--muted);font-size:.7rem;margin-top:2px}
+.preset.active{border-color:var(--brand);background:#EEF2FF;color:var(--brand)}
+.ctl{margin-bottom:15px}
+.ctl label{display:flex;justify-content:space-between;align-items:baseline;font-size:.84rem;font-weight:500;margin-bottom:4px}
+.ctl label .val{font-family:var(--mono);color:var(--brand);font-weight:500;font-size:.84rem}
+.ctl input[type=range]{width:100%;accent-color:var(--brand);height:22px}
+.ctl .why{font-size:.72rem;color:var(--muted);margin-top:1px;line-height:1.35}
+.badge{display:inline-block;font-family:var(--mono);font-size:.6rem;letter-spacing:.05em;border-radius:3px;padding:1px 5px;margin-left:6px;vertical-align:middle}
+.badge.src{background:#ECFDF3;color:var(--ok)}
+.badge.asm{background:#FFFAEB;color:var(--warn)}
+.subhead{font-family:var(--mono);font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:20px 0 12px;padding-top:14px;border-top:1px solid var(--hairline)}
+.subhead:first-of-type{border-top:none;padding-top:0;margin-top:4px}
+/* results */
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:22px}
+.stat{background:var(--surface);border:1px solid var(--hairline);border-radius:10px;padding:16px 18px}
+.stat .l{font-size:.76rem;color:var(--muted)}
+.stat .v{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:1.65rem;font-weight:600;margin-top:4px;letter-spacing:-.01em}
+.stat .s{font-size:.72rem;color:var(--muted);margin-top:3px;font-family:var(--mono)}
+.stat.hl{border-color:var(--brand);background:#F5F8FF}
+.stat.hl .v{color:var(--brand)}
+.bench{font-size:.8rem;margin-top:6px}
+.bench .good{color:var(--ok);font-weight:600}.bench .bad{color:#DC2626;font-weight:600}
+table.brk{width:100%;border-collapse:collapse;font-size:.86rem}
+table.brk th{font-family:var(--mono);font-size:.64rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-align:left;padding:8px 8px;border-bottom:1px solid var(--hairline);font-weight:500}
+table.brk td{padding:9px 8px;border-bottom:1px solid var(--hairline);vertical-align:top}
+table.brk td.num{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+table.brk td .d{font-size:.74rem;color:var(--muted);display:block;margin-top:1px}
+table.brk tr.total td{font-weight:600;border-bottom:none;border-top:2px solid var(--ink)}
+.bar{height:26px;display:flex;border-radius:6px;overflow:hidden;margin:14px 0 8px;border:1px solid var(--hairline)}
+.bar div{height:100%;min-width:1px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.74rem;color:var(--muted);margin-bottom:4px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:10px;height:10px;border-radius:2px;display:inline-block}
+.toggle{display:inline-flex;border:1px solid var(--hairline);border-radius:6px;overflow:hidden}
+.toggle button{border:none;background:var(--surface);padding:6px 14px;font-family:var(--mono);font-size:.78rem;cursor:pointer;color:var(--muted)}
+.toggle button.on{background:var(--brand);color:#fff}
+.note{font-size:.78rem;color:var(--muted);margin-top:14px;line-height:1.5}
+.note b{color:var(--ink)}
+.srcs{margin-top:30px}
+.srcs h3{font-size:1rem;margin-bottom:10px}
+.srcs ul{list-style:none}
+.srcs li{font-size:.78rem;color:var(--muted);padding:5px 0;border-bottom:1px solid var(--hairline)}
+.srcs li b{color:var(--ink);font-weight:500}
+.srcs li a{color:var(--brand);text-decoration:none;font-family:var(--mono);font-size:.72rem}
+.warnbox{background:#FFFAEB;border:1px solid #FEDF89;border-radius:8px;padding:12px 14px;font-size:.8rem;color:#7A4D05;margin-top:16px}
+footer{margin-top:40px;font-family:var(--mono);font-size:.72rem;color:var(--muted);text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <svg class="nib" viewBox="448 280 1152 1488" fill="currentColor" aria-label="Pareeksa"><path d="M 1070.65 328.425 C 1107.82 342.689 1109.87 370.358 1119.09 404.773 C 1124.88 427.193 1131.17 449.485 1137.93 471.632 C 1158.86 536.275 1184.62 599.253 1214.99 660.032 C 1281.84 791.541 1377.02 921.969 1489.9 1017.78 C 1503.68 1030.02 1523.76 1041.81 1535.28 1055.41 C 1550.67 1073.62 1555.72 1098.41 1548.66 1121.19 C 1543.15 1138.99 1522.01 1166.31 1511.08 1183.56 C 1497.13 1205.93 1483.83 1228.69 1471.19 1251.83 C 1408.52 1366.07 1367.16 1490.78 1349.16 1619.84 C 1344.12 1656.48 1342.81 1683.93 1339.88 1719.96 L 708.518 1719.93 C 696.003 1516.58 637.673 1332.38 523.554 1162.75 C 507.993 1139.62 493.317 1122.24 496.728 1091.96 C 501.662 1048.15 545.063 1033.91 572.219 1005.91 C 722.235 872.725 830.471 696.263 897.771 509.854 C 908.918 478.32 918.812 446.358 927.431 414.041 C 937.524 377.171 937.935 345.895 976.893 328.938 C 978.242 333.249 977.626 368.169 977.615 375.245 L 977.514 479.128 L 977.487 836 C 977.477 901.161 976.744 967.872 977.704 1032.92 C 972.699 1034.83 967.739 1036.86 962.828 1039 C 923.759 1055.86 893.205 1087.86 878.159 1127.66 C 863.396 1166.56 864.658 1209.73 881.667 1247.7 C 912.303 1315.89 992.103 1356.3 1064.85 1334.78 C 1214.7 1290.45 1220.16 1085.64 1070.58 1033.19 C 1069.06 999.571 1070.29 956.216 1070.29 921.653 L 1070.32 704.865 L 1070.25 460.184 C 1070.24 418.19 1069.16 370.117 1070.65 328.425 z"/></svg>
+  <span class="wordmark">Pareeksa</span><span class="sep">/</span><span class="ctx">Stack cost dashboard</span>
+  <div class="right">
+    <div class="toggle" id="curToggle">
+      <button data-cur="INR" class="on">₹ INR</button><button data-cur="USD">$ USD</button>
+    </div>
+  </div>
+</header>
+
+<h1>What does the <em style="font-style:normal;color:var(--brand)">current stack</em> cost at real university scale?</h1>
+<p class="lead">The exact production stack as deployed today — <b>Cloudflare Pages + R2 · Render (API + Redis) · Neon Postgres · Firebase Auth · Gemini via OpenRouter</b> — priced with each provider's published June-2026 rates, at scales taken from real Indian on-screen-marking deployments. <span class="badge src">SOURCED</span> = published number (see sources below). <span class="badge asm">ASSUMPTION</span> = engineering estimate you can adjust.</p>
+
+<div class="grid">
+<!-- ───────── controls ───────── -->
+<div class="card">
+  <div class="kicker">University preset</div>
+  <div class="presets" id="presets">
+    <button class="preset" data-p="small">Small private<small>~4k students/cycle</small></button>
+    <button class="preset active" data-p="mid">Mid-size state<small>Osmania-pilot scale</small></button>
+    <button class="preset" data-p="large">Large affiliating<small>Mumbai / GTU scale</small></button>
+  </div>
+
+  <div class="subhead">Exam scale <span class="badge src">SOURCED PRESETS</span></div>
+  <div class="ctl"><label>Students appearing / cycle <span class="val" id="v_students"></span></label>
+    <input type="range" id="students" min="500" max="400000" step="500">
+    <div class="why">Mumbai: 1.38L per batch · Osmania UG: 65k/sem · avg private univ ≈ 5k enrolled</div></div>
+  <div class="ctl"><label>Theory papers / student <span class="val" id="v_papers"></span></label>
+    <input type="range" id="papers" min="1" max="10" step="1">
+    <div class="why">B.Tech 5–6/sem; Osmania MBA pilot: exactly 5</div></div>
+  <div class="ctl"><label>Scanned pages / booklet <span class="val" id="v_pages"></span></label>
+    <input type="range" id="pages" min="8" max="64" step="2">
+    <div class="why">CBSE 2026: 98.66L booklets ≈ 40cr pages → ~40 pages incl. supplements; main book 32pp</div></div>
+  <div class="ctl"><label>Scan size / page (MB) <span class="val" id="v_mb"></span></label>
+    <input type="range" id="mb" min="0.1" max="3" step="0.1">
+    <div class="why">Your spec: good-quality ≈ 1 MB/page (no tender publishes file sizes)</div></div>
+  <div class="ctl"><label>Marking mode <span class="val" id="v_mode"></span></label>
+    <input type="range" id="mode" min="1" max="3" step="1">
+    <div class="why">1 = single · 2 = double (MUHS mandates 100% double) · 3 = double + moderation</div></div>
+  <div class="ctl"><label>Reval / re-marking share <span class="val" id="v_reval"></span></label>
+    <input type="range" id="reval" min="0" max="30" step="1">
+    <div class="why">CBSE 2026: ~11% of booklets requested re-evaluation</div></div>
+  <div class="ctl"><label>Exam cycles / year <span class="val" id="v_cycles"></span></label>
+    <input type="range" id="cycles" min="1" max="4" step="1">
+    <div class="why">2 main cycles is the norm (GTU, Osmania) + supplementary</div></div>
+  <div class="ctl"><label>Scan retention (months) <span class="val" id="v_retain"></span></label>
+    <input type="range" id="retain" min="1" max="36" step="1">
+    <div class="why">How long booklets stay in storage (reval windows + records norms)</div></div>
+
+  <div class="subhead">Evaluation operations <span class="badge src">SOURCED PRESETS</span></div>
+  <div class="ctl"><label>Concurrent evaluators <span class="val" id="v_evals"></span></label>
+    <input type="range" id="evals" min="10" max="5000" step="10">
+    <div class="why">Auto-derived from booklets ÷ (rate × window), or set manually. CBSE: 70k nationwide</div></div>
+  <div class="ctl"><label>Booklets / evaluator / day <span class="val" id="v_rate"></span></label>
+    <input type="range" id="rate" min="10" max="60" step="5">
+    <div class="why">CBSE norm 20–25 · Kakatiya 30/session · AP SSC 40</div></div>
+  <div class="ctl"><label>Evaluation window (days) <span class="val" id="v_window"></span></label>
+    <input type="range" id="window" min="7" max="60" step="1">
+    <div class="why">IPU: 30–45d tiers · CBSE OSM: 15d/subject · Osmania results: 45–60d</div></div>
+
+  <div class="subhead">Engineering knobs <span class="badge asm">ASSUMPTIONS</span></div>
+  <div class="ctl"><label>Derivative size vs original <span class="val" id="v_deriv"></span></label>
+    <input type="range" id="deriv" min="20" max="120" step="5">
+    <div class="why">Redacted page image stored alongside the original (our pipeline keeps both)</div></div>
+  <div class="ctl"><label>Page views per marking pass <span class="val" id="v_views"></span></label>
+    <input type="range" id="views" min="1" max="4" step="0.25">
+    <div class="why">Each page view = 1 R2 read; markers revisit pages</div></div>
+  <div class="ctl"><label>Concurrent markers per Render Standard instance <span class="val" id="v_cap"></span></label>
+    <input type="range" id="cap" min="50" max="600" step="25">
+    <div class="why">JSON-only traffic (images go browser↔R2 directly). 2GB/1CPU node — tune after load test</div></div>
+  <div class="ctl"><label>API JSON traffic / evaluator / day (MB) <span class="val" id="v_apimb"></span></label>
+    <input type="range" id="apimb" min="2" max="60" step="2">
+    <div class="why">Autosaves, heartbeats, presign calls — counts against Render bandwidth ($0.15/GB past plan)</div></div>
+  <div class="ctl"><label>Neon compute size during marking (CU) <span class="val" id="v_cu"></span></label>
+    <input type="range" id="cu" min="0.25" max="16" step="0.25">
+    <div class="why">1 CU ≈ 4 GB RAM. Billed $0.106/CU-hr only while active; ≈$0 suspended</div></div>
+  <div class="ctl"><label>DB active hours / day in window <span class="val" id="v_dbh"></span></label>
+    <input type="range" id="dbh" min="4" max="24" step="1">
+    <div class="why">Marking-day length; Neon scales to zero outside it</div></div>
+  <div class="ctl"><label>₹ per $ <span class="val" id="v_fx"></span></label>
+    <input type="range" id="fx" min="75" max="100" step="0.5">
+    <div class="why">Used only for display; all provider billing is in USD</div></div>
+</div>
+
+<!-- ───────── results ───────── -->
+<div>
+  <div class="hero">
+    <div class="stat hl"><div class="l">Cost per booklet (all-in infra)</div><div class="v" id="r_booklet">—</div>
+      <div class="bench" id="r_bench"></div></div>
+    <div class="stat"><div class="l">Per exam cycle (infra total)</div><div class="v" id="r_cycle">—</div>
+      <div class="s" id="r_cycle_d"></div></div>
+    <div class="stat"><div class="l">Per year</div><div class="v" id="r_year">—</div>
+      <div class="s" id="r_year_d"></div></div>
+    <div class="stat"><div class="l">Peak month vs idle month</div><div class="v" id="r_peak">—</div>
+      <div class="s" id="r_idle"></div></div>
+  </div>
+
+  <div class="card">
+    <div class="kicker">Where the money goes — one exam cycle</div>
+    <div class="legend" id="legend"></div>
+    <div class="bar" id="bar"></div>
+    <table class="brk" id="brk"></table>
+    <div class="warnbox" id="capwarn" style="display:none"></div>
+    <div class="note" id="freenote"></div>
+  </div>
+
+  <div class="card srcs" style="margin-top:22px">
+    <h3>Every number's source</h3>
+    <div class="kicker" style="margin-top:6px">Unit prices (published, June 2026)</div>
+    <ul>
+      <li><b>Cloudflare R2</b> — $0.015/GB-mo storage · $4.50/M writes (Class A) · $0.36/M reads (Class B) · <b>egress $0</b> · free: 10GB + 1M A + 10M B <a href="https://developers.cloudflare.com/r2/pricing/" target="_blank">developers.cloudflare.com/r2/pricing</a></li>
+      <li><b>Cloudflare Pages</b> — static hosting & bandwidth unlimited, $0 (500 builds/mo) <a href="https://pages.cloudflare.com/" target="_blank">pages.cloudflare.com</a></li>
+      <li><b>Render web services</b> — Starter $7 (512MB/0.5CPU) · Standard $25 (2GB/1CPU) · Pro $85 (4GB/2) · Pro Plus $175 (8GB/4) <a href="https://render.com/pricing" target="_blank">render.com/pricing</a></li>
+      <li><b>Render workspace + bandwidth</b> — Pro workspace $25/mo incl. 25GB egress, then $0.15/GB <a href="https://render.com/pricing" target="_blank">render.com/pricing</a></li>
+      <li><b>Render Key Value (Redis)</b> — Starter $10/mo · 256MB (free tier is non-persistent) <a href="https://render.com/pricing" target="_blank">render.com/pricing</a></li>
+      <li><b>Neon Postgres</b> — pay-as-you-go: $0.106/CU-hr (1 CU ≈ 4GB RAM) · $0.35/GB-mo storage · 500GB egress incl. <a href="https://neon.com/pricing" target="_blank">neon.com/pricing</a></li>
+      <li><b>Firebase Auth</b> — 50,000 MAU free (email-link + Google are Tier 1); then $0.0055/MAU to 100k, $0.0046 to 1M <a href="https://cloud.google.com/identity-platform/pricing" target="_blank">cloud.google.com/identity-platform/pricing</a></li>
+      <li><b>Gemini 3.1 Flash-Lite (OpenRouter)</b> — $0.25/M input tokens · $1.50/M output (images billed at input rate) <a href="https://openrouter.ai/google/gemini-3.1-flash-lite/pricing" target="_blank">openrouter.ai</a></li>
+    </ul>
+    <div class="kicker" style="margin-top:18px">Scale anchors (published, India OSM)</div>
+    <ul>
+      <li><b>Mumbai University</b> — 19 lakh answer sheets in one OSM cycle; 1.38L students per exam batch; 885+ colleges <a href="https://www.dnaindia.com/india/report-mu-appoints-agency-but-fails-to-kick-off-evaluation-2428011" target="_blank">DNA</a> · <a href="https://www.freepressjournal.in/mumbai/mumbai-university-announces-summer-semester-exam-dates-138-lakh-students-to-appear" target="_blank">FPJ</a></li>
+      <li><b>Osmania University</b> — ~15 lakh scripts/yr; UG 65k/sem; MBA OSM pilot: 15,000 students × 5 papers = 75–85k scripts <a href="https://www.thehansindia.com/posts/index/Telangana/2018-07-06/Osmania-University-to-go-in-for-online-valuation-of-answer-scripts/395612" target="_blank">Hans India</a> · <a href="https://www.osmania.ac.in/Tenders2018/onscreen%20eval%20scanner%20file-2%20(1).pdf" target="_blank">OU tender</a></li>
+      <li><b>CBSE OSM 2026</b> — 98.66 lakh booklets ≈ 40 crore pages (~40 pp/booklet), ~70,000 evaluators; <b>vendor rate ₹24.75–25.74/booklet end-to-end</b>; ~11% reval requests <a href="https://www.freepressjournal.in/education/cbse-on-screen-marking-system-hit-by-20-answer-sheet-mix-ups-scanning-errors-iits-review-digital-evaluation-process" target="_blank">FPJ</a> · <a href="https://m.thewire.in/article/education/coempt-edutecks-cbse-contract-raises-questions-lower-workload-same-multicrore-contract" target="_blank">The Wire</a></li>
+      <li><b>Evaluator norms</b> — CBSE 20–25 booklets/day · Kakatiya 30/session · AP SSC 40/day <a href="https://www.cbse.gov.in/curric~1/qpms2020/ms_12/WEB_APPLICATION_(803)_MARKING_SCHEME_2020.pdf" target="_blank">CBSE</a> · <a href="https://www.kuonline.co.in/News/history_VALUAIONORDER3_29052025.pdf" target="_blank">KU</a></li>
+      <li><b>Evaluation windows</b> — IPU spot-centre norms 30/40/45 days by volume; evaluator pay ₹15/script <a href="http://ipu.ac.in/norms/examrate230410.pdf" target="_blank">IPU</a></li>
+      <li><b>Booklet sizes</b> — CBSE main book 32pp + 8pp supplements; GNDU 32/16pp books <a href="https://www.cbse.gov.in/tenders/Final%20OSM%202013Tender%20%2026.11.%202012.pdf" target="_blank">CBSE 2013 tender</a></li>
+      <li><b>Double valuation precedent</b> — MUHS: 100% of theory books marked by two examiners <a href="https://www.scribd.com/document/171394338/Direction-No-04-Revaluation-Rules-New-210813-Merged" target="_blank">MUHS</a></li>
+    </ul>
+    <div class="note"><b>What this dashboard does NOT cover</b> (deliberately): scanning hardware & manpower, evaluator remuneration (₹15–24/script per IPU/TS norms), support staff, and software licence margin — it is the <b>cloud-infrastructure bill only</b>, for exactly today's stack. VPS / Backblaze / AWS / Indian-DC alternatives are a separate, upcoming comparison.</div>
+  </div>
+
+  <footer>Pareeksa — the exam, examined. · Unit prices fetched 2026-06-12 · Built from published sources only</footer>
+</div>
+</div>
+
+<script>
+// ── Published unit prices (USD) — sources in the page footer ──
+const P = {
+  r2_gb_mo: 0.015, r2_A_per_M: 4.50, r2_B_per_M: 0.36,
+  r2_free_gb: 10, r2_free_A: 1e6, r2_free_B: 10e6,
+  render_standard: 25, render_starter: 7, render_pro: 85,
+  render_ws: 25, render_ws_gb: 25, render_egress_gb: 0.15,
+  render_kv: 10,
+  neon_cu_hr: 0.106, neon_gb_mo: 0.35,
+  fb_free_mau: 50000, fb_t1: 0.0055, fb_t2: 0.0046,
+  or_in_per_M: 0.25, or_out_per_M: 1.50,
+};
+
+// ── Presets from sourced anchors ──
+const PRESETS = {
+  small: {students:4000, papers:5, pages:40, mb:1.0, mode:3, reval:11, cycles:2, retain:6,
+          rate:25, window:21, evals:null, deriv:80, views:1.5, cap:200, apimb:10, cu:1, dbh:10, fx:84},
+  mid:   {students:40000, papers:5, pages:40, mb:1.0, mode:3, reval:11, cycles:2, retain:6,
+          rate:25, window:40, evals:null, deriv:80, views:1.5, cap:200, apimb:10, cu:2, dbh:10, fx:84},
+  large: {students:300000, papers:6, pages:40, mb:1.0, mode:3, reval:11, cycles:2, retain:6,
+          rate:25, window:50, evals:null, deriv:80, views:1.5, cap:200, apimb:10, cu:8, dbh:12, fx:84},
+};
+
+const ids=["students","papers","pages","mb","mode","reval","cycles","retain","evals","rate","window","deriv","views","cap","apimb","cu","dbh","fx"];
+const el=Object.fromEntries(ids.map(i=>[i,document.getElementById(i)]));
+let cur="INR", evalsManual=false;
+
+function modeLabel(m){return m==1?"single":m==2?"double":"double + moderation"}
+function markingPasses(m,reval){const base=m==1?1:2;const mod=m==3?0.15:0;return base+mod+reval/100}
+function fmtMoney(usd){
+  const v=cur==="INR"?usd*parseFloat(el.fx.value):usd;
+  const sym=cur==="INR"?"₹":"$";
+  if(v>=1e7) return sym+(v/1e7).toFixed(2)+(cur==="INR"?" Cr":"0M");
+  if(v>=1e5&&cur==="INR") return sym+(v/1e5).toFixed(2)+" L";
+  if(v>=1000) return sym+v.toLocaleString(undefined,{maximumFractionDigits:0});
+  if(v>=100) return sym+v.toFixed(0);
+  return sym+v.toFixed(2);
+}
+function fmtSmall(usd){ // for per-booklet
+  const v=cur==="INR"?usd*parseFloat(el.fx.value):usd;
+  return (cur==="INR"?"₹":"$")+(v<10?v.toFixed(2):v.toFixed(1));
+}
+
+function autoEvals(){
+  const booklets=el.students.value*el.papers.value;
+  return Math.max(10,Math.round(booklets*markingPasses(+el.mode.value,0)/(+el.rate.value * +el.window.value)/10)*10);
+}
+
+function applyPreset(name){
+  const p=PRESETS[name];evalsManual=false;
+  for(const k of ids){ if(k==="evals")continue; el[k].value=p[k]; }
+  el.evals.value=autoEvals();
+  document.querySelectorAll(".preset").forEach(b=>b.classList.toggle("active",b.dataset.p===name));
+  calc();
+}
+
+const COLORS={"R2 storage":"#1D4ED8","R2 operations":"#60A5FA","Render API compute":"#16A34A",
+"Render bandwidth + workspace":"#86EFAC","Render Redis":"#0D9488","Neon Postgres":"#D97706",
+"Firebase Auth":"#9333EA","AI rubric (Gemini)":"#E5484D","Web hosting (Pages)":"#94A3B8"};
+
+function calc(){
+  // show values
+  const S=+el.students.value,Pa=+el.papers.value,Pg=+el.pages.value,MB=+el.mb.value,
+        M=+el.mode.value,RV=+el.reval.value,CY=+el.cycles.value,RT=+el.retain.value,
+        RATE=+el.rate.value,WIN=+el.window.value,DER=+el.deriv.value/100,VW=+el.views.value,
+        CAP=+el.cap.value,API=+el.apimb.value,CU=+el.cu.value,DBH=+el.dbh.value;
+  if(!evalsManual) el.evals.value=autoEvals();
+  const EV=+el.evals.value;
+
+  document.getElementById("v_students").textContent=S.toLocaleString();
+  document.getElementById("v_papers").textContent=Pa;
+  document.getElementById("v_pages").textContent=Pg;
+  document.getElementById("v_mb").textContent=MB.toFixed(1)+" MB";
+  document.getElementById("v_mode").textContent=modeLabel(M);
+  document.getElementById("v_reval").textContent=RV+"%";
+  document.getElementById("v_cycles").textContent=CY;
+  document.getElementById("v_retain").textContent=RT+" mo";
+  document.getElementById("v_evals").textContent=EV.toLocaleString()+(evalsManual?"":" (auto)");
+  document.getElementById("v_rate").textContent=RATE+"/day";
+  document.getElementById("v_window").textContent=WIN+" days";
+  document.getElementById("v_deriv").textContent=Math.round(DER*100)+"%";
+  document.getElementById("v_views").textContent=VW.toFixed(2)+"×";
+  document.getElementById("v_cap").textContent=CAP;
+  document.getElementById("v_apimb").textContent=API+" MB";
+  document.getElementById("v_cu").textContent=CU+" CU";
+  document.getElementById("v_dbh").textContent=DBH+" h";
+  document.getElementById("v_fx").textContent="₹"+(+el.fx.value).toFixed(1);
+
+  const booklets=S*Pa;
+  const passes=markingPasses(M,RV);
+
+  // ── R2 storage: originals + derivatives, held RT months ──
+  const gb=booklets*Pg*MB*(1+DER)/1024;
+  const gbMo=Math.max(0,gb-P.r2_free_gb);
+  const storageCycle=gbMo*P.r2_gb_mo*RT;       // whole retention attributed to the cycle
+  const storageMonthly=gbMo*P.r2_gb_mo;
+
+  // ── R2 ops ──
+  const writes=booklets*Pg*2;                   // original PUT + derivative PUT
+  const reads=booklets*Pg*passes*VW;
+  const opsCycle=Math.max(0,writes-P.r2_free_A)/1e6*P.r2_A_per_M + Math.max(0,reads-P.r2_free_B)/1e6*P.r2_B_per_M;
+
+  // ── Render compute: N×Standard during window, 1×Starter idle ──
+  const instances=Math.max(1,Math.ceil(EV/CAP));
+  const busyMonths=WIN/30;
+  const computeCycle=instances*P.render_standard*busyMonths;
+  // ── Render bandwidth (JSON only) + workspace ──
+  const apiGB=EV*WIN*API/1024;
+  const bwOver=Math.max(0,apiGB-P.render_ws_gb*Math.max(1,busyMonths));
+  const bwCycle=bwOver*P.render_egress_gb;
+  const wsCycle=P.render_ws*busyMonths;
+  const kvCycle=P.render_kv*busyMonths;
+
+  // ── Neon ──
+  const cuHours=CU*DBH*WIN;
+  const neonCompute=cuHours*P.neon_cu_hr;
+  const neonStorage=5*P.neon_gb_mo*busyMonths;  // app DB a few GB; marks/annotations
+  const neonCycle=neonCompute+neonStorage;
+
+  // ── Firebase ── MAU = evaluators + staff during cycle months
+  const mau=EV+50;
+  const over1=Math.min(Math.max(0,mau-P.fb_free_mau),50000);
+  const over2=Math.max(0,mau-100000);
+  const fbCycle=(over1*P.fb_t1+over2*P.fb_t2)*Math.max(1,Math.ceil(busyMonths));
+
+  // ── AI rubric: per distinct paper(subject) one extraction ──
+  // subjects ≈ booklets per subject ~ S? Use papers as subject count per student-cohort:
+  const subjects=Math.max(Pa, Math.round(booklets/Math.max(1,S))*Pa* Math.max(1,Math.round(S/200))/Pa);
+  const subjCount=Math.max(Pa,Math.round(S/200)*Pa); // ≈ one subject per ~200 students per paper slot
+  const aiTokensIn=subjCount*8*800;              // ~8 QP pages × ~800 tokens
+  const aiTokensOut=subjCount*2000;
+  const aiCycle=aiTokensIn/1e6*P.or_in_per_M+aiTokensOut/1e6*P.or_out_per_M;
+
+  const rows=[
+    ["R2 storage",storageCycle,`${gb.toFixed(0)} GB (orig+deriv) × $${P.r2_gb_mo}/GB-mo × ${RT} mo retention`],
+    ["R2 operations",opsCycle,`${(writes/1e6).toFixed(1)}M writes @ $4.50/M · ${(reads/1e6).toFixed(1)}M reads @ $0.36/M (egress $0)`],
+    ["Render API compute",computeCycle,`${instances}× Standard ($25/mo) × ${busyMonths.toFixed(1)} window-months — sized by ${EV.toLocaleString()} concurrent ÷ ${CAP}/instance`],
+    ["Render bandwidth + workspace",bwCycle+wsCycle,`${apiGB.toFixed(0)} GB JSON · ${P.render_ws_gb}GB incl., overage $0.15/GB · Pro workspace $25/mo`],
+    ["Render Redis",kvCycle,`Key Value Starter $10/mo × window`],
+    ["Neon Postgres",neonCycle,`${CU} CU × ${DBH}h × ${WIN}d = ${cuHours.toFixed(0)} CU-hr @ $0.106 + ~5GB storage`],
+    ["Firebase Auth",fbCycle,`${mau.toLocaleString()} MAU — first 50,000 free`],
+    ["AI rubric (Gemini)",aiCycle,`~${subjCount.toLocaleString()} subjects × 1 extraction (flash-lite)`],
+    ["Web hosting (Pages)",0,`Cloudflare Pages — unlimited static, $0`],
+  ];
+  const cycleTotal=rows.reduce((a,r)=>a+r[1],0);
+  const yearTotal=cycleTotal*CY + storageMonthly*Math.max(0,12-RT*CY); // extra idle storage if retention spans
+  const idleMonthly=P.render_starter + storageMonthly + 0; // starter + storage (neon ~0 suspended, ws hobby)
+  const peakMonthly=instances*P.render_standard+P.render_ws+P.render_kv+storageMonthly+neonCompute/Math.max(1,busyMonths);
+
+  // hero
+  document.getElementById("r_booklet").textContent=fmtSmall(cycleTotal/booklets);
+  const inr25=25/ +el.fx.value; // CBSE anchor in USD
+  const ratio=(cycleTotal/booklets)/inr25*100;
+  document.getElementById("r_bench").innerHTML=
+    `vs CBSE vendor rate ₹25/booklet: <span class="${ratio<50?'good':ratio<100?'good':'bad'}">${ratio.toFixed(0)}%</span> of market price <span style="color:var(--muted)">(infra only)</span>`;
+  document.getElementById("r_cycle").textContent=fmtMoney(cycleTotal);
+  document.getElementById("r_cycle_d").textContent=booklets.toLocaleString()+" booklets · "+(booklets*Pg/1e6).toFixed(1)+"M pages";
+  document.getElementById("r_year").textContent=fmtMoney(yearTotal);
+  document.getElementById("r_year_d").textContent=CY+" cycle(s)/yr incl. retention storage";
+  document.getElementById("r_peak").textContent=fmtMoney(peakMonthly)+" / mo";
+  document.getElementById("r_idle").textContent="idle month ≈ "+fmtMoney(idleMonthly)+" (Starter API + stored scans)";
+
+  // bar + legend + table
+  const bar=document.getElementById("bar"),leg=document.getElementById("legend"),tbl=document.getElementById("brk");
+  bar.innerHTML="";leg.innerHTML="";
+  rows.filter(r=>r[1]>0).forEach(r=>{
+    const d=document.createElement("div");d.style.width=(r[1]/cycleTotal*100)+"%";d.style.background=COLORS[r[0]];d.title=r[0];bar.appendChild(d);
+    const s=document.createElement("span");s.innerHTML=`<i style="background:${COLORS[r[0]]}"></i>${r[0]}`;leg.appendChild(s);
+  });
+  tbl.innerHTML="<tr><th>Service</th><th style='text-align:right'>Per cycle</th><th style='text-align:right'>Share</th></tr>"+
+    rows.map(r=>`<tr><td>${r[0]}<span class="d">${r[2]}</span></td><td class="num">${fmtMoney(r[1])}</td><td class="num">${cycleTotal?(r[1]/cycleTotal*100).toFixed(1):0}%</td></tr>`).join("")+
+    `<tr class="total"><td>Total per cycle</td><td class="num">${fmtMoney(cycleTotal)}</td><td class="num">100%</td></tr>`;
+
+  // capacity warnings
+  const warn=document.getElementById("capwarn");const warns=[];
+  if(EV>2000)warns.push(`${EV.toLocaleString()} concurrent evaluators is beyond what a single-region Render deployment has been load-tested for — treat compute sizing as a starting point and load-test.`);
+  if(gb>1024*10)warns.push(`${(gb/1024).toFixed(1)} TB of scans — R2 handles it, but plan upload pipelines and scanning throughput (CBSE spec: ≥9 lakh pages/day vendor capacity).`);
+  if(instances>10)warns.push(`${instances} API instances implied — at this scale a dedicated benchmark (and likely the upcoming VPS comparison) matters.`);
+  warn.style.display=warns.length?"block":"none";
+  warn.innerHTML="⚠ "+warns.join("<br>⚠ ");
+
+  document.getElementById("freenote").innerHTML=
+    `<b>Free tiers already netted out:</b> R2's first 10 GB + 1M writes + 10M reads, Firebase's first 50,000 MAU, Cloudflare Pages entirely. `+
+    `<b>Idle months</b> assume the API drops to one Starter instance ($7), Neon suspends to ≈$0, and you keep paying only for stored scans.`;
+}
+
+// wire up
+ids.forEach(i=>el[i].addEventListener("input",()=>{if(i==="evals")evalsManual=true;calc();}));
+["rate","window","mode","students","papers"].forEach(i=>el[i].addEventListener("input",()=>{evalsManual=false;}));
+document.querySelectorAll(".preset").forEach(b=>b.addEventListener("click",()=>applyPreset(b.dataset.p)));
+document.querySelectorAll("#curToggle button").forEach(b=>b.addEventListener("click",()=>{
+  cur=b.dataset.cur;document.querySelectorAll("#curToggle button").forEach(x=>x.classList.toggle("on",x===b));calc();
+}));
+applyPreset("mid");
+</script>
+</body>
+</html>
